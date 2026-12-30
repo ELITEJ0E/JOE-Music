@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--green:#91f943;--line:#292d30;--soft:#999fa5;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace;font:14px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#f3f5f6;background:#090b0c}
+:root{color-scheme:dark;--green:#a3ff56;--line:#292d30;--soft:#999fa5;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace;font:14px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#f3f5f6;background:#090b0c}
 body,h1,h2,p{margin:0}
 [hidden]{display:none!important}
 button,input,select{color:inherit;font:inherit;accent-color:var(--green)}
@@ -47,16 +47,8 @@ option{background:#191c20}
 .switch:before{display:block;content:"";width:11px;height:11px;border-radius:100%;background:#172213;margin-left:auto}
 [aria-pressed=false] .switch{background:#515860}
 [aria-pressed=false] .switch:before{margin-left:0;background:white}
-#room{flex:1;position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,#2d353438,transparent 74%),radial-gradient(#ffffff12 .85px,transparent 1px) center/19px 19px,#0c0f11;overflow:hidden}
+#room{flex:1;position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 50%,#485a5e52,transparent 74%),radial-gradient(#ffffff12 .85px,transparent 1px) center/19px 19px,#0c0f11;overflow:hidden}
 #instrument,#surface{position:absolute;inset:0;display:grid;place-items:center}
-#instrument svg{height:100%;width:100%;position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}
-.pad{cursor:pointer;outline:none}
-.pad .halo{opacity:0;transition:opacity .26s}
-.pad:hover .halo,.pad:focus-visible .halo{opacity:.45}
-.pad.hit .halo{opacity:1;transition:none}
-.pad.hit .key rect{fill:var(--green)}
-.pad.hit .key text{fill:#141811}
-.nokeys .key{display:none}
 aside{display:grid;gap:16px;grid-template-rows:auto 1fr}
 aside .panel,.page{padding:20px 22px}
 h2{font-size:16px;letter-spacing:-.45px;font-weight:650}
@@ -65,7 +57,7 @@ p{color:var(--soft);font-size:13px;line-height:1.55;margin:12px 0 17px}
 .camera .primary{width:100%;height:40px}
 .badge{padding:5px 10px;background:#24272b;border-radius:20px;color:#adb4b9;display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:600}
 .badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.badge.on{color:var(--green);background:#91f94314}
+.badge.on{color:var(--green);background:#a3ff5614}
 .velocity{display:flex;flex-direction:column}
 .velocity .icon{margin-block:-7px;margin-right:-8px}
 #meters{flex:1;display:grid;gap:5px;margin:16px 0}
@@ -97,21 +89,16 @@ footer{height:88px;padding:0 24px;gap:24px}
 input[type=range]{height:5px;min-width:0;width:100%;margin:9px 0}
 #master{width:clamp(65px,8vw,140px)}
 output{min-width:36px;text-align:right}
-#click.beat{background:#91f94325}
+#click.beat{background:#a3ff5625}
 .focus{position:fixed;inset:0;z-index:3;border-radius:0}
 body:has(.focus){overflow:hidden}
 #frame{position:absolute;touch-action:none;user-select:none}
-video,#targets{position:absolute;inset:0;width:100%;height:100%}
+video,#overlay{position:absolute;inset:0;width:100%;height:100%}
 #empty{text-align:center;max-width:365px;padding:20px}
 #empty i{color:var(--green);margin-bottom:14px}
 #empty button{margin:auto}
-.target{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--color);background:color-mix(in srgb,var(--color) 18%,transparent);color:white;text-shadow:0 1px 3px black;min-height:0;padding:0;font-size:clamp(9px,1.1vw,15px);box-shadow:0 1px 6px #0008;touch-action:none}
-.target.hit{background:var(--color);color:black;text-shadow:none}
-.editing .target{border-style:dashed;cursor:grab}
-.target.selected{outline:2px solid white;outline-offset:2px}
 #mapbar{flex-wrap:wrap;padding-block:8px;gap:4px}
 #mapbar button.primary{color:#14240a}
-#size{width:90px}
 dialog{width:min(94%,490px);border:1px solid #363b40;color:white;border-radius:19px;padding:26px;background:#14171b;max-height:90dvh}
 dialog::backdrop{background:#020406b8;backdrop-filter:blur(7px)}
 dialog form{float:right;margin:-5px -7px 0 0}
@@ -182,12 +169,10 @@ footer{gap:10px;justify-content:space-between}
 footer:after{content:"";order:2;width:100%;height:0}
 .tempo,.volume{order:3}
 #mapbar{flex-wrap:wrap}
-#size{width:52px}
 .channel .audition{width:94px}.page{padding:15px}
 .take{gap:8px}.take input{max-width:145px}
 }
 @media(max-width:370px){.brand{gap:5px}#devices span,.stagefoot>i{display:none}.bar{gap:2px}.kitselect select{max-width:105px}.group button{padding:0 5px}}
-.trackedTip{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;box-shadow:0 0 10px black;border:2px solid white;border-radius:100%;pointer-events:none}
 #training{position:absolute;top:10px;background:#0c1114e8;padding:10px 14px;border-radius:8px;max-width:90%;text-align:center;pointer-events:none}
 #surface{background:#0c0f11}
 #mapbar button:not(.primary){color:#d9dee1;background:#23272a}
@@ -195,5 +180,64 @@ footer:after{content:"";order:2;width:100%;height:0}
 #mapbar #learn{color:var(--green)}
 #mapbar button.primary{color:#102005}
 summary{cursor:pointer;margin-block:14px}
-@media(max-width:620px){#mapbar button{min-height:30px;font-size:10px;padding-inline:6px}#mapbar{padding:5px}#size{width:50px}.target{font-size:9px}}
+@media(max-width:620px){#mapbar button{min-height:30px;font-size:10px;padding-inline:6px}#mapbar{padding:5px}#size{width:50px}}
 @media(max-width:820px){main:has(#studio:not([hidden])) footer{grid-row:2}main:not(:has(#studio:not([hidden]))) footer{grid-row:auto}}
+/* Drum stage */
+:root{--green:#a3ff56;--line:#272b2d;--soft:#adb4b7}
+#room{background:radial-gradient(ellipse at 50% 47%,#252e32,#151a1c 55%,#0a0d0e 95%)}
+#kitCanvas,#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#kitCanvas{cursor:pointer}
+#accessiblePads{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+#accessiblePads:focus-within{clip-path:none;width:auto;height:auto;display:flex;flex-wrap:wrap;gap:5px;bottom:6px}
+#frame{overflow:hidden;background:#0a0e10}
+#frame video{opacity:.65;transition:opacity .15s}
+#frame.rotated video{opacity:0}
+#trackingState,#orbit{position:absolute;top:10px;font:500 11px var(--mono);color:#f5f7f8;background:#080b0fd9;border:1px solid #ffffff2b;border-radius:7px;padding:8px 10px;min-height:32px}
+#trackingState{left:10px;max-width:62%;pointer-events:none}
+#orbit{right:10px}
+#orbit:hover{background:#252c30}
+#training{top:auto;bottom:10px;z-index:2}
+#adjust{display:flex;align-items:center;border-top:1px solid var(--line);padding:10px 16px;gap:15px;flex-wrap:wrap}
+#adjust label{display:flex;gap:6px;align-items:center;flex:1;min-width:80px;color:#ccd0d5;font-size:12px}
+#adjust input{min-width:36px;margin-inline:0}
+#adjust button,#adjust select,#mapbar button{font-size:12px;height:34px;min-height:34px;padding:0 10px}
+#mark{color:var(--green);border:1px solid #a3ff5644;background:#a3ff560c}
+#mapbar{gap:8px}
+#mapbar #arm{min-width:86px}
+#setup{width:100%}
+.contact{padding:0 0 15px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.contact small{color:#a8b1b5;font:10px var(--mono);letter-spacing:1.5px}
+.contact h2{margin:3px 0 2px}
+#position{font-size:12px;color:#abb3b8;line-height:1.45}
+#pin{width:62px;height:62px;flex-shrink:0}
+.meter{min-height:20px}
+.meter i{background:#818b90}
+.meter b{background:var(--green)}
+.meter div{height:6px}
+.meter.live span,.meter.live{color:var(--green)}
+.meter.live i{background:var(--green)}
+#meters{margin:13px 0}
+.panel{border-radius:14px}
+.camera p{margin:9px 0 14px}
+@media(max-width:820px){
+  .stage:has(#adjust:not([hidden])):not(.focus){height:clamp(530px,83vw,700px)}
+  #adjust{gap:9px}
+}
+@media(max-width:620px){
+  #adjust{display:grid;grid-template-columns:repeat(3,1fr);padding:9px 10px;gap:6px 13px}
+  #adjust label{flex-direction:column;gap:2px;align-items:stretch;font-size:11px}
+  #zoneName{grid-column:1/3;grid-row:1}
+  #mark{grid-column:3;grid-row:1}
+  #adjust button,#mapbar button{font-size:11px;padding-inline:7px}
+  #mapbar{gap:5px}
+  #mapbar #arm{min-width:56px}
+  .stage:has(#adjust:not([hidden])):not(.focus){height:clamp(455px,119vw,620px)}
+  #trackingState,#orbit{font-size:9px;top:3px;padding:5px;min-height:24px}
+  #trackingState{left:3px}#orbit{right:3px}
+  .contact{padding-bottom:10px;margin-bottom:10px}
+  #training{font-size:11px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .focus .bar{height:44px}
+  .focus #adjust,.focus #mapbar{padding-block:4px}
+}

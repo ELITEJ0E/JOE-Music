@@ -18,13 +18,16 @@ Tap the kit or use the keys below. Hold Shift for softer keyboard strikes. The f
 | Z | Left kick | 35 |
 | X | Right kick | 36 |
 
-## Surface setup
+## Map a kit in 3D
 
-1. Fix the camera slightly above and in front of the cushions. Frame both feet. Use bright steady lighting and wired headphones for initial calibration.
-2. Choose **Set up camera**. Start with zone motion and microphone confirmation. To play quietly without mic access, disable confirmation. Motion alone can trigger on a near miss.
-3. Choose **Open camera & map**. Drag each zone to its point of contact, then use the slider to size the selected zone. Keep the zones apart. Disable unused pads under **Individual zones & dynamics**. Set up a new map after moving the camera.
-4. With mic enabled, select a pad, press **Calibrate**, hold still for a second, then play five even medium hits about one second apart. The median time difference updates the shared microphone offset. The median strength adjusts only the selected pad. Repeat for other surfaces where needed.
-5. Press **Play**, stay still during the first second, then strike the mapped surfaces. The status shows frame rate, accepted hits and motion candidates lacking mic confirmation. **Pause** stops triggering. Use **Camera settings → Turn off camera** to release the camera and mic. Hiding the page releases inputs and ends recording.
+1. Choose **Connect camera → 3D hands**. Pick index finger, any fingertip or palm. Turn mic confirmation off for air drumming. Turn it on for physical surfaces if taps are audible. Use wired headphones during setup.
+2. Place the camera a little above and in front of your hands. Use bright steady lighting. Leave room for the entire hand to move above and below the virtual drumhead. Keep both feet visible for kick zones or disable them under **Individual zones & dynamics**.
+3. Choose a pad in the list. Press **Set surface**, then hold one index finger or palm steady at its intended center. For any-fingertip mode use your index finger for placement. Wait for the confirmation. Repeat for other hand pads. Drag to move a pad or tap an empty spot to reposition the selected pad. Set size and tilt to match the surface.
+4. Use **Side view** to check the gap between your hand and the drum. Adjust **Depth** if needed. The green guide projects the index or palm onto the nearest head. In the camera view, the white skeleton shows the estimated joint positions. Green circles show the points that can trigger a hit.
+5. For physical hits with the mic enabled, select **Calibrate** after placing the drum. Play five separate medium taps about one second apart. This sets the shared mic offset and the chosen pad's gain. It is independent of **Set surface**.
+6. Press **Play**, lift your hand and strike down through the drumhead. The last-strike view marks where the estimated path crossed the drum, identifies the finger or palm and shows velocity. Yellow-green flashes indicate accepted hits. Press Pause to stop tracking hits. Camera settings can release the camera and microphone.
+
+The 3D map uses a single camera. Depth depends on apparent palm size and pose. Keep the same camera position and a similar hand orientation when playing. If you stop at a cushion before triggering, set the virtual surface just above the physical cushion. The most stable starting point is a single index finger in bright light. Use green and pink tip mode for drumsticks. The two kick zones operate on motion in every mode.
 
 ### Troubleshooting
 
@@ -47,6 +50,8 @@ Record with the red circle. Press it again or press Stop. Takes stores unquantiz
 
 ## How the detector works
 
-The tracker downsamples video to 320 pixels wide. In motion mode, each ellipse compares frame differences with its own adaptive noise floor. Large changes across the frame are suppressed. Tip mode follows the largest qualifying connected component of each color and checks its downward trajectory against the seven hand zones. A microphone AudioWorklet detects sharp energy changes. With confirmation enabled, the app matches one onset to a group of simultaneous candidates inside the adjusted timing window. Motion strength and onset power estimate velocity. This is a heuristic detector. The on-screen counts describe events, not measured accuracy.
+Hand mode loads the MediaPipe Tasks Vision runtime from jsDelivr and the Hand Landmarker model from Google. Inference runs on device in a worker where supported, with a main-thread fallback. If the download fails, try Motion in camera settings. The app projects 21 landmarks per hand into camera space using relative depth and palm scale. A separate palm point is derived from wrist and middle knuckle. Each 3D disc and the corresponding hit calculation use one shared plane. The detector interpolates an approaching joint's plane crossing, rejects hits outside the radius, and rearms on lift. This estimates contact, with no physical depth sensor. Frame rate in the status panel measures the camera loop, not model throughput.
+
+For stick markers, motion zones and kicks, the tracker downsamples video to 320 pixels wide. In motion mode, each ellipse compares frame differences with its own adaptive noise floor. Large changes across the frame are suppressed. Tip mode follows the largest qualifying connected component of each color and checks its downward trajectory against the seven hand zones. A microphone AudioWorklet detects sharp energy changes. With confirmation enabled, the app matches one onset to a group of simultaneous candidates inside the adjusted timing window. Motion strength and onset power estimate velocity. This is a heuristic detector. The on-screen counts describe events, not measured accuracy.
 
 For a physical evaluation, record a known sequence of isolated hits, alternating rolls, simultaneous snare and kick hits, quiet strokes and deliberate near misses. Compare actual counts by zone against the exported events. Check timing with a separate recording of the physical impacts and the PA output before relying on it on stage.

@@ -16,22 +16,31 @@
 <div class="panel stage" id="stage">
 <div class="bar">
 <label class="kitselect"><i data-i="kit"></i><select aria-label="Drum preset" id="kit"><option>Studio Maple</option><option>Heavy Metal</option><option>Analog 808</option><option>Lo-Fi Room</option></select><i data-i="down"></i></label>
-<div class="push group"><button id="kitview" class="active"><i data-i="pads"></i>Drum kit</button><button id="camview"><i data-i="cam"></i>Hit map</button></div>
+<div class="push group"><button id="kitview" class="active"><i data-i="pads"></i>Drum kit</button><button id="camview"><i data-i="cam"></i>3D map</button></div>
 <button class="icon" id="expand" aria-label="Toggle focus mode"><i data-i="expand"></i></button></div>
 <div id="room">
-<div id="instrument"></div>
-<div id="surface" hidden><div id="frame"><video muted autoplay playsinline></video><div id="targets"></div></div><div id="empty"><i data-i="cam"></i><h2>Turn any surface into a kit</h2><p>Frame the cushions and your feet, then drag each target to its playing position.</p><button class="primary setup">Set up camera</button></div></div>
+<div id="instrument"><canvas id="kitCanvas" aria-label="Playable 3D drum kit"></canvas><div id="accessiblePads"></div></div>
+<div id="surface" hidden><div id="frame"><video muted autoplay playsinline></video><canvas id="overlay" aria-label="Drum surfaces and tracked hand joints"></canvas>
+<div id="trackingState" aria-live="polite"></div>
+<button id="orbit" title="Rotate to inspect depth" aria-pressed="false">Side view</button></div><div id="empty"><i data-i="cam"></i><h2>Map your kit in 3D</h2><p>Position the camera above your hands. Mark the drumheads and play with your fingers, palms or sticks.</p><button class="primary setup">Connect camera</button></div></div>
 </div>
-<div class="stagefoot" id="keybar"><i data-i="keyboard"></i><span>Play with keys or tap the kit</span><button class="push" id="labels" aria-pressed="true">Show keys <b class="switch"></b></button></div>
+<div id="adjust" hidden>
+<select id="zoneName" aria-label="Selected drum"></select>
+<label>Size<input type="range" id="size" min="22" max="185"></label>
+<label>Tilt<input type="range" id="tilt" min="25" max="95"></label>
+<label id="depthLabel">Depth<input type="range" id="depth" min="-38" max="46"></label>
+<button id="mark">Set surface</button></div>
+<div class="stagefoot" id="keybar"><i data-i="keyboard"></i><span>Tap a drum or use the keys</span><button class="push" id="labels" aria-pressed="true">Show keys <b class="switch"></b></button></div>
 <div class="stagefoot" hidden id="mapbar"><button id="edit">Edit zones</button><button id="tune">Settings</button><button class="push primary" id="arm">Start tracking</button></div>
 </div>
 <aside>
 <div class="panel camera">
-<div class="line"><i data-i="scan"></i><h2>Surface tracking</h2><span class="badge push" id="status">Off</span></div>
-<p id="cameraInfo">Map your sticks and foot taps to real surfaces using your camera.</p>
-<button class="primary setup" id="setup"><i data-i="cam"></i>Set up camera</button>
+<div class="line"><i data-i="scan"></i><h2>Hand tracking</h2><span class="badge push" id="status">Off</span></div>
+<p id="cameraInfo">Use your camera to play on a desk, cushions or in the air.</p>
+<button class="primary setup" id="setup"><i data-i="cam"></i>Connect camera</button>
 </div>
-<div class="panel velocity"><div class="line"><i data-i="activity"></i><h2>Hit velocity</h2><button class="push icon" id="reset" title="Clear hit stats" aria-label="Clear hit stats"><i data-i="reset"></i></button></div>
+<div class="panel velocity">
+<div class="contact"><canvas id="pin" width="140" height="140" aria-label="Last contact on drumhead"></canvas><div><small>LAST STRIKE</small><h2 id="lastDrum">Ready to play</h2><span id="position">Hit a pad to begin</span></div></div><div class="line"><i data-i="activity"></i><h2>Hit velocity</h2><button class="push icon" id="reset" title="Clear hit stats" aria-label="Clear hit stats"><i data-i="reset"></i></button></div>
 <div id="meters"></div>
 <div class="stats"><div>Hits <strong id="count">0</strong></div><div>Peak <strong id="peak">0</strong></div><div>Average <strong id="avg">0</strong></div></div>
 </div>

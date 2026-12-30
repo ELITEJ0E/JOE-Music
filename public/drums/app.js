@@ -1,4 +1,5 @@
-import {pads,icon,drawKit} from './kit.js'
+import {mapping} from './mapping.js'
+import {pads,icon} from './kit.js'
 import {Engine,midiFile} from './audio.js'
 import {Tracker,defaultZones} from './tracker.js'
 
@@ -25,40 +26,43 @@ const defaults=()=>pads.map(p=>({note:p[2],level:.82,pan:0,mute:false,solo:false
 const engine=new Engine(read('mix',defaults()))
 engine.kit=read('kit',0)
 $('#kit').selectedIndex=engine.kit
-const settings=read('tracking',{mic:true,tips:false,cam:'',input:'',threshold:3,sensitivity:64,curve:1,cooldown:65,window:65,offset:0,zones:defaultZones()})
+const settings=read('tracking',{mic:false,hands:true,tips:false,cam:'',input:'',threshold:3,sensitivity:64,curve:1,cooldown:65,window:65,offset:0,zones:defaultZones()})
+if(settings.hands===undefined){
+ settings.hands=!settings.tips
+ if(settings.hands)settings.mic=false
+}
+settings.contact??='8'
 const tracker=new Tracker($('video'),engine,settings,hit,updateCamera,msg=>{showMap(false);updateCamera();notify(msg)})
 all('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
-$('#instrument').innerHTML=drawKit()
+const view=mapping({tracker,settings,hit,notify,save})
+const {edit,showMap}=view
+function updateCamera(){view.update()}
 $('#meters').innerHTML=pads.map(([name,,,c])=>'<div class="meter" style="--color:'+c+'"><i></i>'+name+'<div><b></b></div><span>0</span></div>').join('')
-const keys=all('.pad'),meters=all('.meter')
-let count=0,sum=0,peak=0,history=[],timers=[]
+const meters=all('.meter')
+let count=0,sum=0,peak=0,history=[]
 let takes=read('takes',[]),selected=takes[0],recording=null,playback=null,loop=false,metro=null
 const bpm=()=>clamp(Number($('#bpm').value)||120,30,300)
 const clock=t=>String(Math.floor(t/60000)).padStart(2,'0')+':'+String(Math.floor(t/1000)%60).padStart(2,'0')+'.'+String(Math.floor(t/10)%100).padStart(2,'0')
-function hit(id,velocity=105,source='touch'){
+function hit(id,velocity=105,source='touch',contact){
  const v=clamp(Math.round(velocity),1,127),now=performance.now()
  engine.strike(id,v,source)
  if(recording&&source!=='playback')recording.hits.push([Math.round(now-recording.start),id,v,engine.mix[id].note])
  sum+=v;peak=Math.max(v,peak)
  $('#count').textContent=++count;$('#avg').textContent=Math.round(sum/count);$('#peak').textContent=peak
  history.push([now,v,pads[id][3]])
- const target=$('#zone'+id)
- keys[id].classList.add('hit');target?.classList.add('hit')
+ view.pulse(id,v,source,contact)
  const meter=meters[id]
+ meter.classList.add('live')
+ clearTimeout(meter.fade)
+ meter.fade=setTimeout(()=>meter.classList.remove('live'),240)
  meter.querySelector('b').style.width=v*100/127+'%'
  meter.querySelector('span').textContent=v
- clearTimeout(timers[id])
- timers[id]=setTimeout(()=>{keys[id].classList.remove('hit');target?.classList.remove('hit')},95)
 }
 $('#reset').onclick=()=>{
  sum=count=peak=0;history=[]
  for(const el of all('.stats strong,.meter span'))el.textContent=0
  all('.meter b').forEach(e=>e.style.width='0')
 }
-keys.forEach((el,i)=>{
- el.onpointerdown=e=>{e.preventDefault();hit(i,e.pointerType==='pen'?e.pressure*127:e.shiftKey?62:108)}
- el.onkeydown=e=>{if(['Enter',' '].includes(e.key)&&!e.repeat){e.preventDefault();hit(i)}}
-})
 window.addEventListener('keydown',e=>{
  if($('#modal').open||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target.matches('input,select,textarea'))return
  if(e.key==='Escape')$('#stage').classList.remove('focus')
@@ -73,7 +77,10 @@ all('[data-tab]').forEach(b=>b.onclick=()=>{
  if(tab==='mixer')mixer()
  if(tab==='takes')library()
 })
-$('#labels').onclick=e=>e.currentTarget.setAttribute('aria-pressed',!$('#instrument').classList.toggle('nokeys'))
+$('#labels').onclick=e=>{
+ e.currentTarget.setAttribute('aria-pressed',!$('#instrument').classList.toggle('nokeys'))
+ view.refresh()
+}
 $('#expand').onclick=()=>$('#stage').classList.toggle('focus')
 $('#kit').onchange=e=>{engine.load(e.target.selectedIndex);save('kit',engine.kit);engine.start()}
 let muted=false
@@ -297,145 +304,32 @@ $('#devices').onclick=()=>{
  }
  midiPanel()
 }
-let editing=false,zone=4
-function showMap(want){
- $('#instrument').hidden=want;$('#surface').hidden=!want
- $('#kitview').classList.toggle('active',!want);$('#camview').classList.toggle('active',want)
- $('#mapbar').hidden=!want||!tracker.stream;$('#keybar').hidden=want
- $('#empty').hidden=!!tracker.stream;$('#frame').hidden=!tracker.stream
- fit()
-}
-function fit(){
- const video=tracker.video
- if(!video.videoWidth)return
- const room=$('#room'),scale=Math.min(room.clientWidth/video.videoWidth,room.clientHeight/video.videoHeight)
- $('#frame').style.width=video.videoWidth*scale+'px';$('#frame').style.height=video.videoHeight*scale+'px'
-}
-new ResizeObserver(fit).observe($('#room'))
-tracker.video.onresize=fit
-$('#kitview').onclick=()=>{if(tracker.training)edit(true);showMap(false)}
-$('#camview').onclick=()=>showMap(true)
-function updateCamera(){
- const {stream,armed,stats}=tracker
- $('#status').classList.toggle('on',armed)
- $('#status').textContent=stream?(armed?'Live':'Paused'):'Off'
- $('#setup').classList.toggle('primary',!stream)
- $('#cameraInfo').textContent=stream?
-  (settings.tips?'Color tips':'Motion')+(settings.mic?' + mic':' only')+' · '+stats.fps+' fps · '+stats.accepted+' hits · '+stats.rejected+' unconfirmed':
-  'Map your sticks and foot taps to real surfaces using your camera.'
- if($('#setup').dataset.open!==String(!!stream)){
-  $('#setup').dataset.open=String(!!stream)
-  $('#setup').innerHTML=icon('cam')+(stream?'Camera settings':'Set up camera')
- }
- $('#arm').textContent=armed?'Pause':editing?'Play':'Start tracking'
-}
-function placement(id){
- const z=settings.zones[id],el=$('#zone'+id)
- el.style.left=z.x*100+'%';el.style.top=z.y*100+'%'
- el.style.width=z.r*200+'%';el.style.aspectRatio=1/.74
- el.hidden=!z.enabled
- el.classList.toggle('selected',editing&&id===zone)
-}
-function trainingUI(){
- const t=tracker.training
- $('#training').hidden=!t
- $('#learn').hidden=!editing||!settings.mic
- $('#learn').textContent=t?'Cancel':'Calibrate'
- $('#size').disabled=!!t
- if(t)$('#training').textContent='Hold still for a second, then tap '+pads[t.id][0]+' five times, one second apart.'
-}
-function drawMap(){
- const parent=$('#targets');parent.replaceChildren()
- parent.classList.toggle('editing',editing)
- pads.forEach(([name,,,color],id)=>{
-  const el=document.createElement('button')
-  el.className='target';el.id='zone'+id;el.textContent=name;el.style.setProperty('--color',color)
-  parent.append(el);placement(id)
-  let drag
-  el.onpointerdown=e=>{
-    if(tracker.training)return
-    if(!editing){hit(id);return}
-    e.preventDefault();el.setPointerCapture(e.pointerId)
-    const z=settings.zones[id];drag={x:e.clientX,y:e.clientY,left:z.x,top:z.y}
-    zone=id;all('.target').forEach((_,i)=>placement(i));$('#size').value=z.r*1000
-    $('#size').title='Size · '+name
-  }
-  el.onpointermove=e=>{
-    if(!drag||!editing)return
-    const z=settings.zones[id]
-    z.x=clamp(drag.left+(e.clientX-drag.x)/parent.clientWidth,z.r,1-z.r)
-    const edge=Math.min(.45,z.r*.74*parent.clientWidth/parent.clientHeight)
-    z.y=clamp(drag.top+(e.clientY-drag.y)/parent.clientHeight,edge,1-edge)
-    placement(id)
-  }
-  el.onlostpointercapture=()=>{drag=null;save('tracking',settings)}
- })
- const nodes=all('.target')
- tracker.highlight=(id,value)=>{
-  if(editing)nodes[id].style.boxShadow='inset 0 0 0 5px rgb(255 255 255 / '+Math.min(1,value*6)+')'
- }
- if(settings.tips){
-   const dots=['#62ff79','#ff66bc'].map(c=>{
-     const dot=document.createElement('b')
-     dot.className='trackedTip';dot.style.background=c;dot.hidden=true;parent.append(dot)
-     return dot
-   })
-   tracker.tipPositions=points=>points.forEach((point,k)=>{
-    const dot=dots[k];dot.hidden=!point
-    if(point){dot.style.left=point[0]*100+'%';dot.style.top=point[1]*100+'%'}
-   })
- }else tracker.tipPositions=null
-}
-function edit(value){
- editing=value;tracker.armed=false;tracker.reset()
- if(!settings.zones[zone].enabled)zone=settings.zones.findIndex(z=>z.enabled)
- trainingUI()
- $('#edit').textContent=value?'Done':'Edit zones'
- $('#size').hidden=!value;$('#size').value=settings.zones[zone].r*1000
- drawMap();updateCamera()
-}
-$('#edit').insertAdjacentHTML('afterend','<input id="size" hidden type="range" min="22" max="185" aria-label="Selected zone size">')
-$('#size').insertAdjacentHTML('afterend','<button id="learn" hidden>Calibrate</button>')
-$('#surface').insertAdjacentHTML('beforeend','<div id="training" hidden role="status"></div>')
-$('#learn').onclick=()=>{
- if(tracker.training){edit(true);return}
- tracker.learn(zone,result=>{
-  if(typeof result==='number'){
-   $('#training').textContent=result+' / 5 · Keep tapping '+pads[zone][0]+' once a second'
-  }else{
-   save('tracking',settings);trainingUI();notify(result)
-  }
- })
- trainingUI()
-}
-$('#size').oninput=e=>{settings.zones[zone].r=+e.target.value/1000;placement(zone);save('tracking',settings)}
-$('#edit').onclick=()=>edit(!editing)
-$('#arm').onclick=()=>{
- const enable=!tracker.armed
- engine.start();edit(false);tracker.armed=enable;updateCamera()
- if(enable)notify('Hold still for a second while the camera settles.')
-}
 function setup(){
- if(tracker.training||tracker.armed)edit(false)
+ if(tracker.stream)edit(false)
  modal('Surface tracking',`
  <p>Mount your camera above and slightly in front of the kit. Include both feet. Use headphones while setting up. Camera and mic processing stays on this device.</p>
  <label>Camera<select id="cams"></select></label>
- <label>Stick detection<select id="mode"><option>Zone motion</option><option>Green + pink tips</option></select></label>
+ <label>Tracking<select id="mode"><option>3D hands</option><option>Green + pink tips</option><option>Motion</option></select></label>
+ <label id="jointRow">Strike with<select id="joint"><option value="8">Index finger</option><option value="auto">Any fingertip</option><option value="21">Palm</option></select></label>
  <p id="tipHelp"></p>
  <label>Confirm with microphone<input id="mic" type="checkbox"></label>
  <div id="micsettings"><label>Microphone<select id="inputs"></select></label></div>
- <div id="ranges"></div>
+ <details><summary>Sensitivity & timing</summary><div id="ranges"></div></details>
  <details><summary>Individual zones & dynamics</summary><p>Disable unused zones and adjust how strongly each responds.</p><div id="zones"></div><button id="clearzones">Reset positions and gains</button></details>
- <p>After opening, drag the targets into position. Select a target to resize it. With the mic enabled, use Calibrate to learn timing and gain from five hits. Press Play to arm tracking.</p>
+ <p>Drag each drum into position. In hand mode, use Set surface to teach its depth. Press Play to start.</p>
  <button class="primary" id="open">Open camera & map</button><div class="line"><button id="disconnect">Turn off camera</button><button id="cancel" class="push">Cancel</button></div>`)
  const s=structuredClone(settings)
  $('#disconnect').hidden=!tracker.stream
  $('#disconnect').onclick=()=>{tracker.close();showMap(false);updateCamera();close()}
  $('#cancel').onclick=close
- $('#mode').selectedIndex=Number(s.tips)
+ $('#joint').value=s.contact
+ $('#joint').onchange=e=>s.contact=e.target.value
+ $('#mode').selectedIndex=s.hands?0:s.tips?1:2
  $('#mode').onchange=()=>{
-   s.tips=!!$('#mode').selectedIndex
-   $('#tipHelp').textContent=s.tips?'Wrap one tip in bright green and one in pink tape. Keep other bright green and pink objects out of frame. Strike downward in the image. Feet still use motion.':'Detects changes inside each zone. Keep zones small and separated to reduce accidental hits.'
+   s.hands=$('#mode').selectedIndex===0
+   s.tips=$('#mode').selectedIndex===1
+   $('#jointRow').hidden=!s.hands
+   $('#tipHelp').textContent=s.hands?'The hand model downloads on first use. Leave the mic off for air drumming. For physical taps, turn it on to filter near misses.':s.tips?'Wrap one tip in bright green and one in pink tape. Keep other bright green and pink objects out of frame. Strike downward in the image. Feet still use motion.':'Detects changes inside each zone. Keep zones small and separated to reduce accidental hits.'
  }
  $('#mode').onchange()
  function fillDevices(devices=[]){
@@ -479,6 +373,7 @@ function setup(){
    const prev=structuredClone(settings)
    Object.assign(settings,s)
    try{
+    view.opening()
     await tracker.open()
     if(!$('#modal').open||!button.isConnected||document.hidden){tracker.close();updateCamera();showMap(false);return}
     save('tracking',settings);close();showMap(true);edit(true)
@@ -492,7 +387,8 @@ function setup(){
 all('.setup,#tune').forEach(el=>el.onclick=setup)
 $('#help').onclick=()=>modal('Playing guide',`
  <h2>Play immediately</h2><p>Tap a drum or use the keys shown on it. Hold Shift for softer hits. Z and X play independent kicks. Press the red circle to record and stop to save a take.</p>
- <h2>Play on cushions</h2><p>Use Set up camera. Drag zones to the actual contact points, select each to resize, then press Play. Use a fixed camera, bright light and a clear sight line. Avoid overlap. Press Escape to exit focus mode.</p>
+ <h2>Play with your hands</h2><p>Connect the camera and choose 3D hands. Select a drum and press Set surface. Hold one index finger or palm still at the intended center until it saves. Use Side view to inspect depth. Press Play, lift your hand and strike down through the head. The white skeleton follows each hand. Green marks the active joints and the last strike.</p>
+ <p>Depth is estimated from palm size and joint positions. Keep the camera fixed. Use colored tips for real sticks. Kick zones use motion. For cushions, enable microphone confirmation and use Calibrate for five even taps after placing the surface.</p>
  <h2>Dial in the detector</h2><p>For missed soft hits, raise sensitivity or lower the mic threshold. For doubles, lengthen the retrigger delay. A negative mic offset helps when video arrives late. If speakers cause false triggers, use headphones or switch off the mic. Motion alone can register near misses.</p>
  <h2>Send to a stage or DAW</h2><p>MIDI & Audio lets you select a wired audio output or a MIDI port. Disable local drum sound when monitoring an external drum instrument. The stop square cuts sound and stops playback, recording and the click.</p>`)
 document.addEventListener('visibilitychange',()=>{

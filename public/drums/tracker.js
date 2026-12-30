@@ -1,3 +1,4 @@
+import {HandSpace,startHands} from './hands.js'
 import {pads} from './kit.js'
 export const defaultZones=()=>pads.map(([, , , ,x,y,r])=>({x:x/900,y:y/560,r:r?r/1100:.062,enabled:true,gain:1}))
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -9,6 +10,8 @@ export class Tracker{
   this.reset()
  }
  reset(){
+  this.epoch=(this.epoch||0)+1
+  this.space=new HandSpace(this.settings)
   this.training=null;this.prev=null;this.history=[null,null];this.onsets=[];this.queue=[]
   this.states=pads.map(()=>({floor:.003,prev:0,ready:true,last:-Infinity}))
   this.stats={accepted:0,rejected:0,noise:0,fps:0}
@@ -39,11 +42,32 @@ export class Tracker{
    }
    for(const t of stream.getTracks())t.onended=()=>{this.close();this.error('Input disconnected. Reopen camera setup.')}
    this.reset()
+   if(s.hands){
+     this.vision=startHands(this.video,(result,time,epoch)=>{
+       if(epoch!==this.epoch||!this.stream)return
+       const now=performance.now()
+       if(now-time>400){this.onHands?.([],time);return}
+       const {hands,hits}=this.space.frame(result,time,this.video.videoHeight/this.video.videoWidth)
+       this.onHands?.(hands,time)
+       if(hits.length)this.dispatch(hits,now,Math.min(...hits.map(h=>h.time)))
+     },()=>{
+       this.armed=false
+       this.training=null
+       this.onHands?.([],0,true)
+     })
+   }
+   let prior=-Infinity
    const step=(now,meta)=>{
     if(this.stream!==stream)return
     if(this.video.readyState>=2 && (meta || this.lastFrame!==this.video.currentTime)){
       this.lastFrame=this.video.currentTime
-      this.scan(now,meta?.captureTime??now)
+      const at=meta?.captureTime
+      const stamp=Number.isFinite(at)&&Math.abs(at-now)<500?at:now
+      if(stamp>prior){
+        prior=stamp
+        this.scan(now,stamp)
+        this.vision?.submit(stamp,this.epoch)
+      }
     }
     if(this.video.requestVideoFrameCallback)this.video.requestVideoFrameCallback(step)
     else requestAnimationFrame(t=>step(t))
@@ -53,6 +77,7 @@ export class Tracker{
  }
  close(){
   this.armed=false
+  this.vision?.close();this.vision=null
   this.stream?.getTracks().forEach(t=>t.stop())
   this.stream=null;this.video.srcObject=null
   this.mic?.disconnect();this.analyzer?.disconnect()
@@ -67,13 +92,13 @@ export class Tracker{
  }
  match(now){
    const s=this.settings
-   this.onsets=this.onsets.filter(o=>now-o.stamp<220)
+   this.onsets=this.onsets.filter(o=>now-o.stamp<520)
    this.queue=this.queue.filter(group=>{
     const offset=this.training?0:s.offset
-    const best=this.onsets.filter(o=>Math.abs(o.stamp-group.time-offset)<=(this.training?165:s.window))
+    const best=this.onsets.filter(o=>(!o.used||Math.abs(o.used-group.time)<24)&&Math.abs(o.stamp-group.time-offset)<=(this.training?165:s.window))
      .sort((a,b)=>Math.abs(a.stamp-group.time-offset)-Math.abs(b.stamp-group.time-offset))[0]
     if(best){
-     this.onsets.splice(this.onsets.indexOf(best),1)
+     best.used??=group.time
      if(this.training){
       const t=this.training
       if(now-t.last>250){
@@ -100,12 +125,22 @@ export class Tracker{
     return true
    })
  }
- fire({id,strength},mic){
+ fire(contact,mic){
+  const {id,strength}=contact
   const z=this.settings.zones[id]
   const power=mic===undefined?strength:strength*.6+mic*.4
   const v=clamp(Math.round(127*(power*z.gain)**this.settings.curve),1,127)
   this.stats.accepted++
-  this.emit(id,v,'camera')
+  this.emit(id,v,'camera',contact)
+ }
+ dispatch(hits,now,stamp){
+   if(now-this.startTime<650)return
+   if(this.training)hits=hits.filter(h=>h.id===this.training.id)
+   if((!this.armed&&!this.training)||!hits.length)return
+   if(this.settings.mic||this.training){
+     this.queue.push({time:stamp,arrival:now,hits})
+     this.match(now)
+   }else hits.forEach(h=>this.fire(h))
  }
  scan(now,stamp){
    const s=this.settings,video=this.video
@@ -132,8 +167,8 @@ export class Tracker{
    if(this.prev && changed<luma.length*.36){
     const warm=now-this.startTime<750
     s.zones.forEach((z,id)=>{
-     if(!z.enabled||(s.tips&&id<7))return
-     const state=this.states[id],x=z.x*w,y=z.y*h,r=z.r*w,ry=r*.74
+     if(!z.enabled||((s.tips||s.hands)&&id<7))return
+     const state=this.states[id],x=z.x*w,y=z.y*h,r=z.r*w,ry=r*(z.tilt??.63)
      let total=0,moved=0
      for(let row=Math.max(0,Math.ceil(y-ry));row<=Math.min(h-1,y+ry);row++){
        const dx=Math.sqrt(Math.max(0,1-((row-y)/ry)**2))*r
@@ -154,13 +189,7 @@ export class Tracker{
      state.prev=score
     })
     if(markers)this.trackTips(markers,w,h,now,hits)
-    if(this.training&&!warm){
-      const trainingHits=hits.filter(h=>h.id===this.training.id)
-      if(trainingHits.length)this.queue.push({time:stamp,arrival:now,hits:trainingHits})
-    }else if(this.armed&&!warm&&hits.length){
-      if(s.mic)this.queue.push({time:stamp,arrival:now,hits})
-      else hits.forEach(hit=>this.fire(hit))
-    }
+    if(hits.length)this.dispatch(hits,now,stamp)
    }else this.history=[null,null]
    this.prev=luma
    if(s.mic)this.match(now)
@@ -195,14 +224,18 @@ export class Tracker{
     const dy=q.y-p.y,speed=dy*1000/(h*Math.max(1,now-p.time))
     if(speed<-.08)q.ready=true
     if(!q.ready||speed<.08+(100-s.sensitivity)*.006||now-q.last<s.cooldown)return
-    let best=1,id=-1
+    let best=1,id=-1,contact
     s.zones.slice(0,7).forEach((z,i)=>{
       if(!z.enabled)return
       const u=clamp((z.y*h-p.y)/dy,0,1)
-      const d=(((p.x+(q.x-p.x)*u)/w-z.x)/z.r)**2+((p.y+dy*u-z.y*h)/(.74*w*z.r))**2
-      if(d<best){best=d;id=i}
+      const d=(((p.x+(q.x-p.x)*u)/w-z.x)/z.r)**2+((p.y+dy*u-z.y*h)/((z.tilt??.63)*w*z.r))**2
+      if(d<best){
+        best=d;id=i
+        contact={u:((p.x+(q.x-p.x)*u)/w-z.x)/z.r,v:(p.y+dy*u-z.y*h)/((z.tilt??.63)*w*z.r),
+          part:'Tip',side:k?'Pink':'Green'}
+      }
     })
-    if(id>=0){q.ready=false;q.last=now;hits.push({id,strength:Math.min(1,Math.sqrt(speed*.45))})}
+    if(id>=0){q.ready=false;q.last=now;hits.push({id,...contact,strength:Math.min(1,Math.sqrt(speed*.45))})}
    })
  }
 }
