@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {
+  Drum,
   Home,
   Music,
   LayoutGrid,
@@ -124,6 +125,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               </button>
             );
           })}
+          <a href="/drums" title="JOE Drums" aria-label="Open JOE Drums"
+            className={`flex items-center rounded-xl py-2 text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 ${isCollapsed ? "justify-center" : "gap-2.5 px-3"}`}>
+            <Drum className="w-4 h-4 shrink-0" />
+            {!isCollapsed && <span>JOE Drums</span>}
+          </a>
         </nav>
       </div>
 

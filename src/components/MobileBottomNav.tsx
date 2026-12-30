@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, useDragControls } from "motion/react";
 import {
+  Drum,
   MoreHorizontal,
   X,
   Download,
@@ -93,6 +94,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       >
         {/* Scrollable Left Track containing primary modules */}
         <div className="flex-1 flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1 pr-2 mr-1.5 border-r border-white/10">
+          <a href="/drums" className="flex flex-col items-center justify-center gap-1 py-1 px-3 shrink-0 text-zinc-400 hover:text-white">
+            <Drum className="w-4 h-4" />
+            <span className="text-[9.5px] font-mono tracking-tight whitespace-nowrap">JOE Drums</span>
+          </a>
           {ALL_NAV_ITEMS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeMode === tab.id;
@@ -207,6 +212,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               {/* Scrollable Grid of All Workstation Modules */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-4xl mx-auto">
+                  <a href="/drums" className="flex flex-col gap-2 items-center justify-center p-4 rounded-2xl border bg-[#12151c] text-zinc-300 border-white/10">
+                    <Drum className="w-6 h-6 text-[#a3ff12]" />
+                    <span className="text-xs font-semibold">JOE Drums</span>
+                  </a>
                   {ALL_NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeMode === item.id;

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JOE Drums · JOE Studio</title>
+<meta name="theme-color" content="#090b0c">
+<link rel="stylesheet" href="/drums/studio.css">
+</head>
+<body>
+<header><a class="brand" href="/" title="Back to JOE Studio"><i data-i="logo"></i><span>JOE <strong>Drums</strong></span></a>
+<nav><button class="active" data-tab="studio"><i data-i="kit"></i>Studio</button><button data-tab="mixer"><i data-i="mix"></i>Mixer</button><button data-tab="takes"><i data-i="layers"></i>Takes</button></nav>
+<div class="tools"><button id="devices"><i data-i="midi"></i><span>MIDI & Audio</span><b class="dot"></b></button><button id="help" class="icon" aria-label="Playing guide"><i data-i="help"></i></button></div></header>
+<main>
+<section id="studio">
+<div class="panel stage" id="stage">
+<div class="bar">
+<label class="kitselect"><i data-i="kit"></i><select aria-label="Drum preset" id="kit"><option>Studio Maple</option><option>Heavy Metal</option><option>Analog 808</option><option>Lo-Fi Room</option></select><i data-i="down"></i></label>
+<div class="push group"><button id="kitview" class="active"><i data-i="pads"></i>Drum kit</button><button id="camview"><i data-i="cam"></i>Hit map</button></div>
+<button class="icon" id="expand" aria-label="Toggle focus mode"><i data-i="expand"></i></button></div>
+<div id="room">
+<div id="instrument"></div>
+<div id="surface" hidden><div id="frame"><video muted autoplay playsinline></video><div id="targets"></div></div><div id="empty"><i data-i="cam"></i><h2>Turn any surface into a kit</h2><p>Frame the cushions and your feet, then drag each target to its playing position.</p><button class="primary setup">Set up camera</button></div></div>
+</div>
+<div class="stagefoot" id="keybar"><i data-i="keyboard"></i><span>Play with keys or tap the kit</span><button class="push" id="labels" aria-pressed="true">Show keys <b class="switch"></b></button></div>
+<div class="stagefoot" hidden id="mapbar"><button id="edit">Edit zones</button><button id="tune">Settings</button><button class="push primary" id="arm">Start tracking</button></div>
+</div>
+<aside>
+<div class="panel camera">
+<div class="line"><i data-i="scan"></i><h2>Surface tracking</h2><span class="badge push" id="status">Off</span></div>
+<p id="cameraInfo">Map your sticks and foot taps to real surfaces using your camera.</p>
+<button class="primary setup" id="setup"><i data-i="cam"></i>Set up camera</button>
+</div>
+<div class="panel velocity"><div class="line"><i data-i="activity"></i><h2>Hit velocity</h2><button class="push icon" id="reset" title="Clear hit stats" aria-label="Clear hit stats"><i data-i="reset"></i></button></div>
+<div id="meters"></div>
+<div class="stats"><div>Hits <strong id="count">0</strong></div><div>Peak <strong id="peak">0</strong></div><div>Average <strong id="avg">0</strong></div></div>
+</div>
+</aside></section>
+<section hidden id="mixer" class="panel page"><div class="line"><h1>Kit mixer</h1><button id="resetmix" class="push">Reset mix</button></div><p>Audition each pad, change the mix and assign MIDI notes. Custom samples stay in this browser session.</p><div id="channels"></div></section>
+<section hidden id="takes" class="panel page"><div class="line"><h1>Your takes</h1><button class="push" data-tab="studio">Back to kit</button></div><p>Saved locally as drum events. Playback uses your current kit and mix. Export MIDI to continue in your DAW.</p><div id="library"></div></section>
+<footer class="panel">
+<div class="transport"><button id="record" title="Record take" aria-label="Record take"><b></b></button><button id="play" title="Play selected take" aria-label="Play selected take"><i data-i="play"></i></button><button id="stop" title="Stop recording or playback" aria-label="Stop recording or playback"><i data-i="stop"></i></button><button id="loop" title="Loop playback" aria-label="Loop playback" aria-pressed="false"><i data-i="loop"></i></button></div>
+<div class="clock"><span id="time">00:00<span>.00</span></span><small id="state">Ready</small></div>
+<canvas id="wave" height="72" width="800" aria-label="Recent hit strengths"></canvas>
+<div class="tempo"><button id="click" aria-label="Metronome" title="Metronome" aria-pressed="false"><i data-i="metro"></i></button><label><input type="number" id="bpm" aria-label="Tempo" min="30" max="300" value="120"> BPM</label></div>
+<div class="volume"><button id="mute" aria-label="Mute kit audio" title="Mute kit audio"><i data-i="volume"></i></button><input id="master" type="range" aria-label="Master volume" min="0" max="100" value="72"><output id="level">72%</output></div>
+</footer>
+</main>
+<dialog id="modal"><form method="dialog"><button class="icon" aria-label="Close"><i data-i="x"></i></button></form><div id="content"></div></dialog>
+<div role="status" id="notice"></div>
+<script type="module" src="/drums/app.js"></script>
+</body></html>

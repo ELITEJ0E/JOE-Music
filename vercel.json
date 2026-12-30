@@ -30,7 +30,11 @@
       "destination": "/api/suno-rights?clipId=:clipId"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/drums",
+      "destination": "/drums/index.html"
+    },
+    {
+      "source": "/((?!api/|drums/).*)",
       "destination": "/index.html"
     }
   ]
